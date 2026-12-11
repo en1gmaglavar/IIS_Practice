@@ -14,6 +14,8 @@ env/
 Check_fsm.py 
 check_graph.py
 p4_test.py 
+p5_test.py
+p5_text.txt
 
 # Локальные данные / индексы
 data/chroma/
