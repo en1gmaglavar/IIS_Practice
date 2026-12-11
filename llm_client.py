@@ -33,7 +33,7 @@ import config
 from contracts import LLMClient
 
 _THINK_TAG_RE = re.compile(r"<think>.*?</think>\s*", flags=re.DOTALL | re.IGNORECASE)
-
+ 
 def _estimate_tokens(text: str) -> int:
     """Грубая оценка числа токенов (~1 токен на 3 символа), всегда >= 0."""
     if not text:

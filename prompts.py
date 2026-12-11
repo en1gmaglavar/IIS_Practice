@@ -123,5 +123,5 @@ def build_messages(role: str, question: str, chunks: list[Chunk],
         f"Вопрос:\n{question}"
     )
     messages.append({"role": "user", "content": user_content})
-
+ 
     return messages
