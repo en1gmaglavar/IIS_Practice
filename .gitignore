@@ -16,10 +16,13 @@ check_graph.py
 p4_test.py 
 p5_test.py
 p5_text.txt
+p7_attacks_test.py
+p7_dataset_test.py
 
 # Локальные данные / индексы
 data/chroma/
 data/memory.db
+security_logs.txt
 
 # Бандлы
 *.bundle
