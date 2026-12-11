@@ -23,6 +23,7 @@ p7_dataset_test.py
 data/chroma/
 data/memory.db
 security_logs.txt
+data/finops_baseline.json
 
 # Бандлы
 *.bundle
