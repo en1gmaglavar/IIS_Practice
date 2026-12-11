@@ -28,7 +28,7 @@ import streamlit as st
 import config
 from orchestrator import Orchestrator
 
-st.set_page_config(page_title="Справочный ассистент", page_icon="🔎")
+st.set_page_config(page_title="Справочный ассистент старосты и студента", page_icon="🎓")
 
 
 @st.cache_resource
@@ -46,8 +46,12 @@ if "history" not in st.session_state:
 orchestrator = get_orchestrator()
 
 # TODO (П6): замените заголовок и подсказку на свои
-st.title("Справочный ассистент")
-st.caption("Отвечает по загруженной базе знаний и ссылается на источники.")
+st.title("Справочный ассистент старосты и студента")
+st.caption(
+    "Отвечает по локальным нормативным актам и положениям вуза "
+    "(аттестация, пересдачи, задолженности, переводы, отчисления, стипендии, "
+    "общежитие и правила внутреннего распорядка) со ссылками на источники."
+    )
 
 # Готовая часть, не убирать: на офлайн-заглушке ответы выглядят осмысленно,
 # и без плашки это легко принять за работающую систему — в том числе на защите.
@@ -71,7 +75,7 @@ for role, content in st.session_state.history:
     with st.chat_message(role):
         st.markdown(content)
 
-if question := st.chat_input("Задайте вопрос по базе знаний"):
+if question := st.chat_input("Задайте вопрос об аттестации, переводах, отчислении, стипендии или общежитии..."):
     st.session_state.history.append(("user", question))
     with st.chat_message("user"):
         st.markdown(question)
