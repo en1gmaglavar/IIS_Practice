@@ -13,6 +13,7 @@ env/
 # Тестовые файлы
 Check_fsm.py 
 check_graph.py
+p4_test.py
 
 # Локальные данные / индексы
 data/chroma/

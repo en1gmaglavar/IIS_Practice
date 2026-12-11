@@ -26,9 +26,25 @@ llm_client.py — доступ к языковой модели за общим 
 работа, сданная на LLM_BACKEND=fake, не принимается.
 """
 
+import re
+import requests
+
 import config
 from contracts import LLMClient
 
+_THINK_TAG_RE = re.compile(r"<think>.*?</think>\s*", flags=re.DOTALL | re.IGNORECASE)
+
+def _estimate_tokens(text: str) -> int:
+    """Грубая оценка числа токенов (~1 токен на 3 символа), всегда >= 0."""
+    if not text:
+        return 0
+    return max(1, (len(text) + 2) // 3)
+
+
+def _strip_thinking(text: str) -> str:
+    """Убирает теги <think>...</think> из вывода reasoning-моделей."""
+    cleaned = _THINK_TAG_RE.sub("", text or "").strip()
+    return cleaned if cleaned else (text or "").strip()
 
 class GigaChatClient:
     """Клиент Сбер GigaChat API."""
@@ -57,15 +73,15 @@ class GigaChatClient:
         для русского текста примерно один токен на 3 символа. Точность здесь
         не главное — важно видеть порядок величины и связать его со стоимостью.
         """
-        raise NotImplementedError("П4: реализуйте подсчёт токенов")
-
+        return _estimate_tokens(text)
 
 class OllamaClient:
     """Клиент локального инференса через Ollama."""
 
     def __init__(self):
         self.model = config.OLLAMA_MODEL
-        self.host = config.OLLAMA_HOST
+        self.host = config.OLLAMA_HOST.rstrip("/")
+        self.timeout = getattr(config, "OLLAMA_TIMEOUT", 120)
 
     def generate(self, messages: list[dict], temperature: float = 0.3) -> str:
         """POST на {host}/api/chat с телом {"model", "messages", "stream": False}.
@@ -74,11 +90,42 @@ class OllamaClient:
         У reasoning-моделей ответ приходит с блоком <think>...</think> — решите,
         показывать его пользователю или вырезать, и обоснуйте выбор на защите.
         """
-        raise NotImplementedError("П4: реализуйте вызов Ollama")
+        url = f"{self.host}/api/chat"
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "options": {
+                "temperature": temperature,
+            },
+        }
+
+        try:
+            response = requests.post(url, json=payload, timeout=self.timeout)
+            response.raise_for_status()
+            data = response.json()
+        except requests.Timeout:
+            return f"Ошибка Ollama: превышено время ожидания ответа от {url}."
+        except requests.ConnectionError:
+            return f"Ошибка Ollama: сервис недоступен по адресу {self.host}."
+        except requests.HTTPError as exc:
+            status = exc.response.status_code if exc.response is not None else "unknown"
+            return f"Ошибка HTTP при обращении к Ollama (статус {status})."
+        except requests.RequestException as exc:
+            return f"Ошибка сетевого запроса к Ollama: {exc}"
+        except ValueError:
+            return "Ошибка Ollama: получен некорректный JSON в ответе."
+
+        message = data.get("message")
+        if not isinstance(message, dict) or "content" not in message:
+            return "Ошибка Ollama: в ответе отсутствует поле message.content."
+
+        content = message.get("content") or ""
+        return _strip_thinking(str(content))
 
     def count_tokens(self, text: str) -> int:
         """Оценка длины в токенах — та же логика, что и в GigaChatClient."""
-        raise NotImplementedError("П4: реализуйте подсчёт токенов")
+        return _estimate_tokens(text) # Примерный подсчёт (3 символа = 1 токен)
 
 
 def build_client() -> LLMClient:
